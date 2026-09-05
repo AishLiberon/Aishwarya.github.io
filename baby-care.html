@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Baby Care Tracker</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#a67c73">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Baby Care">
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
 <style>
   :root {
@@ -317,6 +323,43 @@
     color: var(--muted);
   }
 
+  .copy-row {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-bottom: 0.6rem;
+    flex-wrap: wrap;
+  }
+  .copy-row .copy-label { flex: 0 0 220px; font-size: 0.88rem; }
+  .copy-row input {
+    flex: 1;
+    min-width: 160px;
+    font-size: 0.78rem;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--rose-light);
+    background: var(--cream);
+    color: var(--muted);
+  }
+  .copy-row .btn { padding: 0.5rem 0.9rem; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 1.5rem;
+    transform: translate(-50%, 20px);
+    background: var(--ink);
+    color: var(--cream);
+    padding: 0.8rem 1.4rem;
+    font-size: 0.85rem;
+    max-width: 90%;
+    text-align: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, transform 0.3s ease;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
   @media (max-width: 640px) {
     .timer-display { font-size: 2.2rem; }
     .side-btn { padding: 0.9rem; font-size: 0.95rem; }
@@ -336,6 +379,7 @@
   <button class="tab-btn" data-tab="history">History</button>
   <button class="tab-btn" data-tab="ideas">Ideas</button>
   <button class="tab-btn" data-tab="sounds">Sounds</button>
+  <button class="tab-btn" data-tab="voice">Voice &amp; Reminders</button>
   <button class="tab-btn" data-tab="settings">Settings</button>
 </nav>
 
@@ -462,8 +506,52 @@
     </div>
   </div>
 
+  <!-- VOICE & REMINDERS -->
+  <div class="panel" id="panel-voice">
+    <div class="card">
+      <h2>Feed &amp; care reminders</h2>
+      <p class="status-sub" style="margin-bottom:1rem;">While this tab (or the installed app) is open, you'll get a gentle nudge when a feed is about due — plus a reminder that logging it is real work, well done.</p>
+      <div class="btn-row">
+        <button class="btn" id="btnToggleReminders">Enable reminders</button>
+      </div>
+      <p class="disclaimer" id="reminderCaveat">Notifications fire while this page or the installed app is open in the background on your phone or computer. A website can't wake up and notify you after it's been fully closed — that needs a native app with a push server, which this browser-based tracker isn't.</p>
+    </div>
+
+    <div class="card">
+      <h2>Trigger from Siri / Google Assistant</h2>
+      <p class="status-sub" style="margin-bottom:1rem;">A website can't register its own "Hey Siri" phrase — but Siri Shortcuts (iOS) and Assistant Routines (Android) can open one of the links below when you say a custom phrase, which logs it instantly here. Copy a link, then follow the setup steps underneath.</p>
+      <div id="actionLinks"></div>
+      <p class="status-sub" style="margin-top:1rem;">Tip: tap <strong>Add to Home Screen</strong> from your browser's share menu first (Settings tab has a reminder) — links then open straight into the installed app instead of a new browser tab.</p>
+    </div>
+
+    <div class="card">
+      <h2>iOS — Siri Shortcuts setup</h2>
+      <ol style="padding-left:1.2rem; font-size:0.9rem; color:var(--muted); display:grid; gap:0.4rem;">
+        <li>Open the <strong>Shortcuts</strong> app → tap <strong>+</strong> to create a new shortcut.</li>
+        <li>Add the action <strong>Open URLs</strong>, then paste one of the copied links above.</li>
+        <li>Tap the shortcut's settings (⋯) → <strong>Add to Siri</strong> → record a phrase, e.g. "Log a wet diaper" or "Start feeding time".</li>
+        <li>Repeat for each action you want voice-triggered. Say "Hey Siri, &lt;your phrase&gt;" any time.</li>
+      </ol>
+    </div>
+
+    <div class="card">
+      <h2>Android — Google Assistant Routines setup</h2>
+      <ol style="padding-left:1.2rem; font-size:0.9rem; color:var(--muted); display:grid; gap:0.4rem;">
+        <li>Open the <strong>Google Home</strong> or <strong>Assistant</strong> app → <strong>Routines</strong> → <strong>+ New routine</strong>.</li>
+        <li>Under "When this is said," add a custom phrase, e.g. "Log a feed".</li>
+        <li>Under "Add action" choose <strong>Open a website / app</strong> and paste one of the copied links above.</li>
+        <li>Save, then say "Hey Google, &lt;your phrase&gt;" to trigger it.</li>
+      </ol>
+    </div>
+  </div>
+
   <!-- SETTINGS -->
   <div class="panel" id="panel-settings">
+    <div class="card">
+      <h2>Install as an app</h2>
+      <p class="status-sub">On iPhone: open this page in Safari → Share → <strong>Add to Home Screen</strong>. On Android: open in Chrome → menu (⋮) → <strong>Add to Home screen / Install app</strong>. This makes it launch like a real app and makes reminders and Voice &amp; Reminders links behave better.</p>
+    </div>
+
     <div class="card">
       <h2>Baby profile</h2>
       <div class="form-grid">
@@ -491,6 +579,8 @@
 
 <footer class="tiny">Baby Care Tracker · data stays on this device</footer>
 
+<div class="toast" id="toast"></div>
+
 <script>
 (function(){
   'use strict';
@@ -504,7 +594,7 @@
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) return JSON.parse(raw);
     } catch(e){}
-    return { profile:{name:'', birthDate:''}, unit:'oz', feeds:[], diapers:[], sleeps:[], notes:[], timer:null, activeSleep:null, selectedBracket:null };
+    return { profile:{name:'', birthDate:''}, unit:'oz', feeds:[], diapers:[], sleeps:[], notes:[], timer:null, activeSleep:null, selectedBracket:null, remindersOn:false };
   }
   function saveDB(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); }
 
@@ -548,6 +638,33 @@
     return d.toLocaleDateString([], {weekday:'long', month:'short', day:'numeric'});
   }
   function isToday(iso){ return new Date(iso).toDateString() === new Date().toDateString(); }
+
+  // ---------- affirmations & toast ----------
+  var AFFIRMATIONS = [
+    "You're doing an amazing job.",
+    "Feeding on demand, even at 3am, is real love.",
+    "This is hard work and you're showing up for it.",
+    "Every feed matters. So do you.",
+    "You're keeping a whole tiny human alive. Incredible, honestly.",
+    "Rest when you can — you've earned it.",
+    "However that feed went, it counted.",
+    "You're learning your baby, one feed at a time.",
+    "Nobody tells you how much this counts. It counts."
+  ];
+  function randomAffirmation(){ return AFFIRMATIONS[Math.floor(Math.random()*AFFIRMATIONS.length)]; }
+
+  function showToast(msg){
+    var t = document.getElementById('toast');
+    if (!t) return;
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(t._timeout);
+    t._timeout = setTimeout(function(){ t.classList.remove('show'); }, 4000);
+  }
+
+  function countFeedsToday(){
+    return db.feeds.filter(function(f){ return isToday(f.time); }).length;
+  }
 
   function computeAgeDays(birthDate){
     if (!birthDate) return null;
@@ -781,6 +898,7 @@
     db.timer = null;
     saveDB();
     renderAll();
+    showToast('Feed #' + countFeedsToday() + ' logged today. ' + randomAffirmation());
   }
 
   function discardTimer(){
@@ -824,6 +942,7 @@
     document.getElementById('formulaAmount').value = '';
     document.getElementById('formulaForm').classList.remove('open');
     renderAll();
+    showToast('Feed #' + countFeedsToday() + ' logged today. ' + randomAffirmation());
   }
 
   function saveNoteEntry(){
@@ -1153,7 +1272,7 @@
     reader.onload = function(){
       try {
         var parsed = JSON.parse(reader.result);
-        db = Object.assign({ profile:{name:'',birthDate:''}, unit:'oz', feeds:[], diapers:[], sleeps:[], notes:[], timer:null, activeSleep:null, selectedBracket:null }, parsed);
+        db = Object.assign({ profile:{name:'',birthDate:''}, unit:'oz', feeds:[], diapers:[], sleeps:[], notes:[], timer:null, activeSleep:null, selectedBracket:null, remindersOn:false }, parsed);
         saveDB();
         renderAll();
         alert('Data imported.');
@@ -1171,6 +1290,129 @@
     renderAll();
   }
 
+  // ---------- voice actions & reminders ----------
+  var ACTIONS = [
+    { action:'left', label:'Start left-side timer' },
+    { action:'right', label:'Start right-side timer' },
+    { action:'stop', label:'Stop & save current feed' },
+    { action:'pee', label:'Log a wet diaper' },
+    { action:'poop', label:'Log a dirty diaper' },
+    { action:'both', label:'Log a wet + dirty diaper' },
+    { action:'sleep', label:'Toggle asleep / awake' }
+  ];
+
+  function actionUrl(action){
+    var url = new URL(location.href);
+    url.search = '?action=' + action;
+    url.hash = '';
+    return url.toString();
+  }
+
+  function renderActionLinks(){
+    var wrap = document.getElementById('actionLinks');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    ACTIONS.forEach(function(a){
+      var row = document.createElement('div');
+      row.className = 'copy-row';
+      row.innerHTML = '<span class="copy-label">'+a.label+'</span>' +
+        '<input type="text" readonly value="'+actionUrl(a.action)+'">' +
+        '<button class="btn secondary copy-btn">Copy link</button>';
+      row.querySelector('.copy-btn').addEventListener('click', function(){
+        var input = row.querySelector('input');
+        var url = input.value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(function(){ showToast('Link copied — paste it into your Shortcut or Routine.'); });
+        } else {
+          input.select();
+          document.execCommand('copy');
+          showToast('Link copied — paste it into your Shortcut or Routine.');
+        }
+      });
+      wrap.appendChild(row);
+    });
+  }
+
+  function renderVoice(){
+    renderActionLinks();
+    var btn = document.getElementById('btnToggleReminders');
+    if (!btn) return;
+    var supported = typeof Notification !== 'undefined';
+    if (!supported) {
+      btn.disabled = true;
+      btn.textContent = 'Notifications not supported here';
+      return;
+    }
+    btn.textContent = db.remindersOn ? 'Disable reminders' : 'Enable reminders';
+  }
+
+  function toggleReminders(){
+    if (typeof Notification === 'undefined') { alert('Notifications are not supported in this browser.'); return; }
+    if (db.remindersOn) {
+      db.remindersOn = false;
+      saveDB();
+      renderVoice();
+      return;
+    }
+    Notification.requestPermission().then(function(perm){
+      if (perm === 'granted') {
+        db.remindersOn = true;
+        saveDB();
+        renderVoice();
+        showToast('Reminders on — you\'ll get a nudge when a feed is due.');
+      } else {
+        alert('Notification permission was not granted.');
+      }
+    });
+  }
+
+  function notify(title, body){
+    if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+      navigator.serviceWorker.ready.then(function(reg){ reg.showNotification(title, { body: body, icon:'icon-192.png' }); });
+    } else if (typeof Notification !== 'undefined') {
+      new Notification(title, { body: body, icon:'icon-192.png' });
+    }
+  }
+
+  var lastReminderAt = null;
+  function checkReminders(){
+    if (!db.remindersOn || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+    var lastFeed = getLastFeed();
+    var feedTime = lastFeed ? (lastFeed.end || lastFeed.time) : null;
+    if (!feedTime) return;
+    var bracket = currentBracket();
+    var avgHrs = (bracket.feedHrs[0]+bracket.feedHrs[1])/2;
+    var dueAt = new Date(feedTime).getTime() + avgHrs*3600000;
+    if (Date.now() < dueAt) return;
+    if (lastReminderAt && (Date.now() - lastReminderAt) < 30*60000) return;
+    lastReminderAt = Date.now();
+    notify('Feed time 🍼', 'It\'s about time for a feed. ' + countFeedsToday() + ' feed(s) logged today already — ' + randomAffirmation());
+  }
+
+  function runUrlAction(){
+    var params = new URLSearchParams(location.search);
+    var action = params.get('action');
+    if (!action) return;
+    var label = '';
+    switch (action) {
+      case 'left': switchSide('left'); label = 'Left-side timer started.'; break;
+      case 'right': switchSide('right'); label = 'Right-side timer started.'; break;
+      case 'stop':
+        if (db.timer) { stopAndSaveFeed(); label = 'Feed saved.'; }
+        else { label = 'No feed timer was running.'; }
+        break;
+      case 'pee': logDiaper('pee'); label = 'Wet diaper logged.'; break;
+      case 'poop': logDiaper('poop'); label = 'Dirty diaper logged.'; break;
+      case 'both': logDiaper('both'); label = 'Wet + dirty diaper logged.'; break;
+      case 'sleep': toggleSleep(); label = db.activeSleep ? 'Marked asleep.' : 'Marked awake.'; break;
+    }
+    if (label) showToast(label);
+    var clean = new URL(location.href);
+    clean.search = '';
+    history.replaceState({}, '', clean.toString());
+    showTab('today');
+  }
+
   // ---------- tabs ----------
   function showTab(name){
     document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.tab === name); });
@@ -1184,6 +1426,7 @@
     renderTimer();
     renderHistory();
     renderIdeas();
+    renderVoice();
     renderSettings();
   }
 
@@ -1231,14 +1474,24 @@
   });
   document.getElementById('btnClear').addEventListener('click', clearAllData);
 
+  document.getElementById('btnToggleReminders').addEventListener('click', toggleReminders);
+
   document.getElementById('formulaUnit').value = db.unit || 'oz';
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function(){});
+  }
 
   tickInterval = setInterval(function(){
     renderTimer();
     renderStatus();
   }, 1000);
 
+  setInterval(checkReminders, 60000);
+
   renderAll();
+  runUrlAction();
+  checkReminders();
 })();
 </script>
 
