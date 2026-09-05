@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bioinformatics Lab — a learning game</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;1,400;1,500&family=DM+Sans:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cream: #f7f3ee;
+    --rose: #c9a49a;
+    --rose-light: #e8d5d0;
+    --rose-deep: #a67c73;
+    --sage: #8a9e8c;
+    --sage-light: #c8d8c9;
+    --sage-deep: #5f7a61;
+    --ink: #2d2520;
+    --muted: #8a7d76;
+    --warm-white: #faf8f5;
+    --good: #5f7a61;
+    --bad: #b5615a;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--cream);
+    color: var(--ink);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    line-height: 1.7;
+    min-height: 100vh;
+  }
+
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* NAV */
+  nav {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.2rem 3rem;
+    background: rgba(247,243,238,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(201,164,154,0.2);
+  }
+
+  .nav-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--ink);
+    text-decoration: none;
+  }
+
+  .nav-back {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+  .nav-back:hover { color: var(--rose-deep); }
+
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 6rem;
+  }
+
+  /* HEADER */
+  .game-eyebrow {
+    font-size: 0.72rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--sage-deep);
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    justify-content: center;
+  }
+  .game-eyebrow::before, .game-eyebrow::after {
+    content: '';
+    width: 30px;
+    height: 1px;
+    background: var(--sage);
+  }
+
+  h1.game-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 5vw, 3rem);
+    font-weight: 400;
+    text-align: center;
+    margin-bottom: 1rem;
+  }
+
+  h1.game-title em { font-style: italic; color: var(--rose-deep); }
+
+  .game-sub {
+    text-align: center;
+    color: var(--muted);
+    max-width: 480px;
+    margin: 0 auto 2.5rem;
+    font-size: 0.98rem;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--warm-white);
+    border: 1px solid var(--rose-light);
+    padding: 2.5rem;
+    position: relative;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: -8px; right: -8px;
+    bottom: 8px; left: 8px;
+    border: 1px solid var(--sage-light);
+    z-index: -1;
+  }
+
+  /* START SCREEN */
+  .topic-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.9rem;
+    margin: 2rem 0 2.2rem;
+  }
+  .topic-chip {
+    border: 1px solid var(--rose-light);
+    padding: 0.9rem 1rem;
+    font-size: 0.82rem;
+    color: var(--ink);
+    background: rgba(201,164,154,0.06);
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+  }
+  .topic-chip span.n {
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    color: var(--sage-deep);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    background: var(--ink);
+    color: var(--cream);
+    text-decoration: none;
+    padding: 0.85rem 2rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: all 0.25s ease;
+    font-family: 'DM Sans', sans-serif;
+    border: none;
+    cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { background: var(--rose-deep); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+  .btn.secondary {
+    background: transparent;
+    color: var(--ink);
+    border: 1px solid var(--rose-light);
+  }
+  .btn.secondary:hover:not(:disabled) { background: var(--warm-white); border-color: var(--rose); }
+  .btn-row { display: flex; gap: 0.9rem; justify-content: center; flex-wrap: wrap; }
+
+  /* PROGRESS */
+  .progress-wrap { margin-bottom: 1.8rem; }
+  .progress-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 0.5rem;
+  }
+  .progress-track {
+    height: 4px;
+    background: var(--rose-light);
+    width: 100%;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(to right, var(--rose), var(--sage));
+    width: 0%;
+    transition: width 0.4s ease;
+  }
+
+  .level-label {
+    font-size: 0.68rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--rose-deep);
+    margin-bottom: 0.6rem;
+  }
+
+  .prompt-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    margin-bottom: 0.6rem;
+    line-height: 1.4;
+  }
+
+  .prompt-help {
+    font-size: 0.9rem;
+    color: var(--muted);
+    margin-bottom: 1.6rem;
+  }
+
+  /* SEQUENCE DISPLAY */
+  .seq-display {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.15rem;
+    letter-spacing: 0.15em;
+    background: var(--cream);
+    border: 1px solid var(--rose-light);
+    padding: 1rem 1.2rem;
+    margin-bottom: 1.4rem;
+    word-break: break-all;
+    text-align: center;
+  }
+  .seq-display .lbl {
+    display: block;
+    font-family: 'DM Sans', sans-serif;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    font-size: 0.62rem;
+    color: var(--sage-deep);
+    margin-bottom: 0.5rem;
+  }
+
+  /* ANSWER BUILDER (transcription) */
+  .answer-preview {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.3rem;
+    letter-spacing: 0.2em;
+    min-height: 2.4rem;
+    text-align: center;
+    padding: 0.6rem;
+    border-bottom: 2px solid var(--sage);
+    margin-bottom: 1.4rem;
+    color: var(--ink);
+  }
+  .answer-preview .cursor { color: var(--rose-deep); }
+
+  .key-row { display: flex; gap: 0.6rem; justify-content: center; flex-wrap: wrap; margin-bottom: 1rem; }
+  .key {
+    width: 3.4rem;
+    height: 3.4rem;
+    border: 1px solid var(--rose-light);
+    background: var(--warm-white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.2rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .key:hover { border-color: var(--sage); background: var(--sage-light); }
+  .key.util { width: auto; padding: 0 1.2rem; font-family: 'DM Sans', sans-serif; font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; }
+
+  /* CODON TRANSLATION */
+  .codon-grid { display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 1.6rem; }
+  .codon-block { text-align: center; }
+  .codon-code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    background: var(--cream);
+    border: 1px solid var(--rose-light);
+    padding: 0.5rem 0.8rem;
+    margin-bottom: 0.6rem;
+  }
+  .aa-select {
+    width: 100%;
+    padding: 0.5rem;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.8rem;
+    border: 1px solid var(--rose-light);
+    background: var(--warm-white);
+    color: var(--ink);
+  }
+
+  /* MULTIPLE CHOICE */
+  .choice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.8rem; margin-bottom: 1rem; }
+  .choice-btn {
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--rose-light);
+    background: var(--warm-white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.88rem;
+    color: var(--ink);
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+  .choice-btn:hover:not(:disabled) { border-color: var(--sage); background: var(--sage-light); }
+  .choice-btn.correct { background: var(--good); border-color: var(--good); color: var(--warm-white); }
+  .choice-btn.wrong { background: var(--bad); border-color: var(--bad); color: var(--warm-white); }
+  .choice-btn:disabled { cursor: default; }
+
+  /* BLAST CLICK-SEARCH */
+  .ref-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    justify-content: center;
+    margin-bottom: 1.6rem;
+    line-height: 1;
+  }
+  .nt {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.95rem;
+    width: 1.9rem;
+    height: 1.9rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--cream);
+    border: 1px solid var(--rose-light);
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .nt:hover { background: var(--sage-light); }
+  .nt.match { background: var(--good); border-color: var(--good); color: var(--warm-white); }
+  .nt.miss { background: var(--bad); border-color: var(--bad); color: var(--warm-white); }
+
+  /* FEEDBACK */
+  .feedback {
+    padding: 0.9rem 1.1rem;
+    font-size: 0.88rem;
+    margin-top: 1rem;
+    border-left: 3px solid var(--sage);
+    background: rgba(138,158,140,0.08);
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.bad { border-color: var(--bad); background: rgba(181,97,90,0.08); }
+  .feedback strong { font-family: 'Playfair Display', serif; font-style: italic; }
+
+  .action-row { display: flex; justify-content: center; gap: 1rem; margin-top: 1.8rem; }
+
+  /* REFERENCE TABLE TOGGLE */
+  details.codon-ref {
+    margin: 1.5rem 0;
+    border: 1px solid var(--rose-light);
+    background: var(--cream);
+  }
+  details.codon-ref summary {
+    cursor: pointer;
+    padding: 0.8rem 1.1rem;
+    font-size: 0.78rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--sage-deep);
+  }
+  .ref-table-wrap { padding: 0 1.1rem 1.1rem; overflow-x: auto; }
+  table.ref-table { border-collapse: collapse; font-size: 0.72rem; width: 100%; min-width: 480px; }
+  table.ref-table td, table.ref-table th {
+    border: 1px solid var(--rose-light);
+    padding: 0.3rem 0.4rem;
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  table.ref-table th { background: var(--warm-white); font-family: 'DM Sans', sans-serif; }
+
+  /* END SCREEN */
+  .score-big {
+    font-family: 'Playfair Display', serif;
+    font-size: 3.5rem;
+    text-align: center;
+    color: var(--rose-deep);
+    margin: 1rem 0 0.3rem;
+  }
+  .rank {
+    text-align: center;
+    font-size: 1.1rem;
+    margin-bottom: 1.8rem;
+    color: var(--sage-deep);
+    font-style: italic;
+    font-family: 'Playfair Display', serif;
+  }
+
+  [hidden] { display: none !important; }
+
+  @media (max-width: 600px) {
+    nav { padding: 1rem 1.3rem; }
+    main { padding: 2rem 1rem 4rem; }
+    .card { padding: 1.6rem; }
+    .topic-grid { grid-template-columns: 1fr; }
+    .key { width: 2.8rem; height: 2.8rem; font-size: 1rem; }
+    .nt { width: 1.6rem; height: 1.6rem; font-size: 0.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <a href="index.html" class="nav-name">Aishwarya</a>
+  <a href="index.html#home" class="nav-back">← Back to site</a>
+</nav>
+
+<main>
+
+  <p class="game-eyebrow">Interactive · Learn by doing</p>
+  <h1 class="game-title">The <em>Bioinformatics</em> Lab</h1>
+  <p class="game-sub">Five short challenges covering the core ideas behind reading, translating, and searching genetic sequences — the same building blocks used in real sequence analysis.</p>
+
+  <!-- START SCREEN -->
+  <section id="screen-start" class="card">
+    <p class="level-label">Before you begin</p>
+    <p class="prompt-help">You'll work through 5 stages, 3 rounds each. Take your time — reference material is provided where you need it.</p>
+    <div class="topic-grid">
+      <div class="topic-chip"><span class="n">01</span> Transcription: DNA → mRNA</div>
+      <div class="topic-chip"><span class="n">02</span> Translation: mRNA → protein</div>
+      <div class="topic-chip"><span class="n">03</span> Mutation effects</div>
+      <div class="topic-chip"><span class="n">04</span> GC content</div>
+      <div class="topic-chip"><span class="n">05</span> Sequence search (BLAST-style)</div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" id="btn-start">Start the lab →</button>
+    </div>
+  </section>
+
+  <!-- GAME SCREEN -->
+  <section id="screen-game" hidden>
+    <div class="progress-wrap">
+      <div class="progress-meta">
+        <span id="round-counter">Round 1 of 15</span>
+        <span id="score-counter">Score: 0</span>
+      </div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    <div class="card" id="round-card"></div>
+
+    <div class="action-row">
+      <button class="btn secondary" id="btn-check" hidden>Check answer</button>
+      <button class="btn" id="btn-next" hidden>Next →</button>
+    </div>
+  </section>
+
+  <!-- END SCREEN -->
+  <section id="screen-end" class="card" hidden>
+    <p class="level-label" style="text-align:center;">Lab complete</p>
+    <div class="score-big"><span id="final-score">0</span> / <span id="final-total">15</span></div>
+    <p class="rank" id="final-rank"></p>
+    <p class="prompt-help" id="final-note" style="text-align:center;"></p>
+    <div class="btn-row">
+      <button class="btn" id="btn-restart">Play again</button>
+      <a href="index.html#home" class="btn secondary">Back to site</a>
+    </div>
+  </section>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Genetic code ----------
+  const CODON_TABLE = {
+    UUU:'Phe',UUC:'Phe',UUA:'Leu',UUG:'Leu',
+    CUU:'Leu',CUC:'Leu',CUA:'Leu',CUG:'Leu',
+    AUU:'Ile',AUC:'Ile',AUA:'Ile',AUG:'Met',
+    GUU:'Val',GUC:'Val',GUA:'Val',GUG:'Val',
+    UCU:'Ser',UCC:'Ser',UCA:'Ser',UCG:'Ser',
+    CCU:'Pro',CCC:'Pro',CCA:'Pro',CCG:'Pro',
+    ACU:'Thr',ACC:'Thr',ACA:'Thr',ACG:'Thr',
+    GCU:'Ala',GCC:'Ala',GCA:'Ala',GCG:'Ala',
+    UAU:'Tyr',UAC:'Tyr',UAA:'Stop',UAG:'Stop',
+    CAU:'His',CAC:'His',CAA:'Gln',CAG:'Gln',
+    AAU:'Asn',AAC:'Asn',AAA:'Lys',AAG:'Lys',
+    GAU:'Asp',GAC:'Asp',GAA:'Glu',GAG:'Glu',
+    UGU:'Cys',UGC:'Cys',UGA:'Stop',UGG:'Trp',
+    CGU:'Arg',CGC:'Arg',CGA:'Arg',CGG:'Arg',
+    AGU:'Ser',AGC:'Ser',AGA:'Arg',AGG:'Arg',
+    GGU:'Gly',GGC:'Gly',GGA:'Gly',GGG:'Gly'
+  };
+  const ALL_AA = [...new Set(Object.values(CODON_TABLE))];
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+  function pick(arr, n) { return shuffle(arr).slice(0, n); }
+  function gcPercent(seq) {
+    const gc = seq.split('').filter(c => c === 'G' || c === 'C').length;
+    return Math.round((gc / seq.length) * 100);
+  }
+
+  // ---------- Round data pools ----------
+  const TRANSCRIBE_POOL = ['ATGGCCTAA','ATGTTTCGC','ATGAAACCC','ATGGGATAG','ATGCATGGA'];
+  const TRANSLATE_POOL = ['AUGGCCUAA','AUGUUUCGC','AUGAAACCC','AUGGGAUAG','AUGCAUGGA'];
+  const MUTATION_POOL = [
+    { original: 'UUU', mutated: 'UUC' },   // silent
+    { original: 'UUU', mutated: 'UCU' },   // missense
+    { original: 'UAU', mutated: 'UAA' },   // nonsense
+    { original: 'CGU', mutated: 'CGC' },   // silent
+    { original: 'GAA', mutated: 'GUA' },   // missense
+    { original: 'CAG', mutated: 'UAG' }    // nonsense
+  ];
+  const GC_POOL = ['ATATATATGC','ATGCATGCAT','GGCCATATAT','GCGCGCGCGC','TTTTTGGGGG'];
+  const BLAST_POOL = [
+    { ref: 'ACGTTAGCATGGGCATTAGCCATGGA', query: 'CATGGG' },
+    { ref: 'TTGCACGGATCCTTAGGCACGTTAGA', query: 'GGCACG' },
+    { ref: 'GATCGATTACGGGCTTAACCGGATTA', query: 'TTAACC' },
+    { ref: 'CCGATATTGCCGGATACGTTACGGAT', query: 'ATACGT' }
+  ];
+
+  function buildRounds() {
+    const rounds = [];
+    pick(TRANSCRIBE_POOL, 3).forEach(dna => {
+      rounds.push({ type: 'transcribe', dna, answer: dna.replace(/T/g, 'U') });
+    });
+    pick(TRANSLATE_POOL, 3).forEach(mrna => {
+      const codons = mrna.match(/.{1,3}/g);
+      rounds.push({ type: 'translate', mrna, codons });
+    });
+    pick(MUTATION_POOL, 3).forEach(m => rounds.push({ type: 'mutation', ...m }));
+    pick(GC_POOL, 3).forEach(seq => rounds.push({ type: 'gc', seq }));
+    pick(BLAST_POOL, 3).forEach(b => rounds.push({ type: 'blast', ...b }));
+    return rounds;
+  }
+
+  const LEVEL_META = {
+    transcribe: { label: 'Stage 01 · Transcription', title: 'DNA → mRNA' },
+    translate:  { label: 'Stage 02 · Translation', title: 'mRNA → protein' },
+    mutation:   { label: 'Stage 03 · Mutation effects', title: 'Silent, missense, or nonsense?' },
+    gc:         { label: 'Stage 04 · GC content', title: 'Calculate the GC%' },
+    blast:      { label: 'Stage 05 · Sequence search', title: 'Find the match (BLAST-style)' }
+  };
+
+  // ---------- State ----------
+  let rounds = [];
+  let idx = 0;
+  let score = 0;
+  let currentRoundState = null; // holds per-round check function + answered flag
+
+  const screenStart = document.getElementById('screen-start');
+  const screenGame = document.getElementById('screen-game');
+  const screenEnd = document.getElementById('screen-end');
+  const roundCard = document.getElementById('round-card');
+  const roundCounter = document.getElementById('round-counter');
+  const scoreCounter = document.getElementById('score-counter');
+  const progressFill = document.getElementById('progress-fill');
+  const btnCheck = document.getElementById('btn-check');
+  const btnNext = document.getElementById('btn-next');
+
+  document.getElementById('btn-start').addEventListener('click', startGame);
+  document.getElementById('btn-restart').addEventListener('click', startGame);
+  btnNext.addEventListener('click', nextRound);
+
+  function startGame() {
+    rounds = buildRounds();
+    idx = 0;
+    score = 0;
+    screenStart.hidden = true;
+    screenEnd.hidden = true;
+    screenGame.hidden = false;
+    renderRound();
+  }
+
+  function updateProgress() {
+    roundCounter.textContent = `Round ${idx + 1} of ${rounds.length}`;
+    scoreCounter.textContent = `Score: ${score}`;
+    progressFill.style.width = `${(idx / rounds.length) * 100}%`;
+  }
+
+  function codonRefTable() {
+    const rows = [
+      ['U','Phe/Leu','Ser','Tyr/Stop','Cys/Trp'],
+    ];
+    return `
+      <details class="codon-ref">
+        <summary>Reference: standard genetic code (click to expand)</summary>
+        <div class="ref-table-wrap">
+          <table class="ref-table">
+            <tr><th></th><th>U</th><th>C</th><th>A</th><th>G</th></tr>
+            <tr><td>U</td><td>Phe Phe Leu Leu</td><td>Ser Ser Ser Ser</td><td>Tyr Tyr Stop Stop</td><td>Cys Cys Stop Trp</td></tr>
+            <tr><td>C</td><td>Leu Leu Leu Leu</td><td>Pro Pro Pro Pro</td><td>His His Gln Gln</td><td>Arg Arg Arg Arg</td></tr>
+            <tr><td>A</td><td>Ile Ile Ile Met</td><td>Thr Thr Thr Thr</td><td>Asn Asn Lys Lys</td><td>Ser Ser Arg Arg</td></tr>
+            <tr><td>G</td><td>Val Val Val Val</td><td>Ala Ala Ala Ala</td><td>Asp Asp Glu Glu</td><td>Gly Gly Gly Gly</td></tr>
+          </table>
+        </div>
+      </details>`;
+  }
+
+  function renderRound() {
+    const r = rounds[idx];
+    const meta = LEVEL_META[r.type];
+    updateProgress();
+    btnCheck.hidden = false;
+    btnCheck.disabled = false;
+    btnNext.hidden = true;
+    currentRoundState = { answered: false };
+
+    let html = `<p class="level-label">${meta.label}</p><p class="prompt-title">${meta.title}</p>`;
+
+    if (r.type === 'transcribe') {
+      html += `<p class="prompt-help">Transcription copies the DNA coding strand into mRNA — every <strong>T</strong> becomes a <strong>U</strong>, everything else stays the same. Build the mRNA strand below.</p>`;
+      html += `<div class="seq-display"><span class="lbl">DNA (coding strand)</span>${r.dna}</div>`;
+      html += `<div class="answer-preview" id="answer-preview"><span class="cursor">|</span></div>`;
+      html += `<div class="key-row">${['A','U','G','C'].map(b => `<button class="key" data-base="${b}">${b}</button>`).join('')}</div>`;
+      html += `<div class="key-row"><button class="key util" id="key-back">⌫ Back</button><button class="key util" id="key-clear">Clear</button></div>`;
+      roundCard.innerHTML = html + feedbackHtml();
+      let built = '';
+      const preview = () => {
+        document.getElementById('answer-preview').innerHTML = built + '<span class="cursor">|</span>';
+      };
+      roundCard.querySelectorAll('.key[data-base]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (currentRoundState.answered || built.length >= r.answer.length) return;
+          built += btn.dataset.base;
+          preview();
+        });
+      });
+      document.getElementById('key-back').addEventListener('click', () => {
+        if (currentRoundState.answered) return;
+        built = built.slice(0, -1);
+        preview();
+      });
+      document.getElementById('key-clear').addEventListener('click', () => {
+        if (currentRoundState.answered) return;
+        built = '';
+        preview();
+      });
+      currentRoundState.check = () => {
+        const correct = built === r.answer;
+        showFeedback(correct, correct ? 'Correct — that\'s the mRNA strand.' : `Not quite. The correct mRNA is <span class="mono">${r.answer}</span>.`);
+        return correct;
+      };
+    }
+
+    else if (r.type === 'translate') {
+      html += `<p class="prompt-help">Ribosomes read mRNA three bases (one codon) at a time, translating each into an amino acid. Use the reference table to translate every codon below.</p>`;
+      html += `<div class="seq-display"><span class="lbl">mRNA</span>${r.mrna}</div>`;
+      html += codonRefTable();
+      html += `<div class="codon-grid">`;
+      r.codons.forEach((codon, i) => {
+        const correct = CODON_TABLE[codon];
+        const options = shuffle([correct, ...pick(ALL_AA.filter(a => a !== correct), 3)]);
+        html += `<div class="codon-block">
+          <div class="codon-code">${codon}</div>
+          <select class="aa-select" data-i="${i}" data-correct="${correct}">
+            <option value="">choose…</option>
+            ${options.map(o => `<option value="${o}">${o}</option>`).join('')}
+          </select>
+        </div>`;
+      });
+      html += `</div>`;
+      roundCard.innerHTML = html + feedbackHtml();
+      currentRoundState.check = () => {
+        const selects = [...roundCard.querySelectorAll('.aa-select')];
+        const allCorrect = selects.every(s => s.value === s.dataset.correct);
+        selects.forEach(s => { s.disabled = true; });
+        showFeedback(allCorrect, allCorrect
+          ? 'Correct — that\'s the full translated chain.'
+          : `Close look needed. Correct chain: ${r.codons.map(c => CODON_TABLE[c]).join(' – ')}.`);
+        return allCorrect;
+      };
+    }
+
+    else if (r.type === 'mutation') {
+      const origAA = CODON_TABLE[r.original];
+      const mutAA = CODON_TABLE[r.mutated];
+      let classification;
+      if (origAA === mutAA) classification = 'Silent';
+      else if (mutAA === 'Stop') classification = 'Nonsense';
+      else classification = 'Missense';
+
+      html += `<p class="prompt-help">A single base changed in this codon. Silent = same amino acid. Missense = different amino acid. Nonsense = becomes a stop codon.</p>`;
+      html += `<div class="seq-display"><span class="lbl">Original codon → amino acid</span>${r.original} → ${origAA}</div>`;
+      html += `<div class="seq-display"><span class="lbl">Mutated codon → amino acid</span>${r.mutated} → ${mutAA}</div>`;
+      html += `<div class="choice-grid">${['Silent','Missense','Nonsense'].map(opt =>
+        `<button class="choice-btn" data-val="${opt}">${opt}</button>`).join('')}</div>`;
+      roundCard.innerHTML = html + feedbackHtml();
+
+      roundCard.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectChoice(btn, classification));
+      });
+      currentRoundState.selected = null;
+      currentRoundState.check = () => {
+        const correct = currentRoundState.selected === classification;
+        showFeedback(correct, correct ? `Correct — this is a ${classification.toLowerCase()} mutation.` : `Not quite — this is actually a ${classification.toLowerCase()} mutation.`);
+        return correct;
+      };
+    }
+
+    else if (r.type === 'gc') {
+      const correctPct = gcPercent(r.seq);
+      const distractors = new Set();
+      [correctPct - 20, correctPct + 20, correctPct - 40, correctPct + 40].forEach(v => {
+        if (v >= 0 && v <= 100 && v !== correctPct) distractors.add(v);
+      });
+      const options = shuffle([correctPct, ...Array.from(distractors).slice(0, 3)]);
+      html += `<p class="prompt-help">GC content is the percentage of bases in a sequence that are G or C. It's a quick indicator used to compare genomes and design PCR primers.</p>`;
+      html += `<div class="seq-display"><span class="lbl">Sequence (${r.seq.length} bp)</span>${r.seq}</div>`;
+      html += `<div class="choice-grid">${options.map(o => `<button class="choice-btn" data-val="${o}">${o}%</button>`).join('')}</div>`;
+      roundCard.innerHTML = html + feedbackHtml();
+
+      roundCard.querySelectorAll('.choice-btn').forEach(btn => {
+        btn.addEventListener('click', () => selectChoice(btn, String(correctPct)));
+      });
+      currentRoundState.selected = null;
+      currentRoundState.check = () => {
+        const correct = currentRoundState.selected === String(correctPct);
+        showFeedback(correct, correct ? 'Correct.' : `The correct GC content is ${correctPct}%.`);
+        return correct;
+      };
+    }
+
+    else if (r.type === 'blast') {
+      const startPos = r.ref.indexOf(r.query);
+      html += `<p class="prompt-help">Sequence search tools like BLAST find where a short query sequence matches within a longer reference. Click the position in the reference where the query begins.</p>`;
+      html += `<div class="seq-display"><span class="lbl">Query</span>${r.query}</div>`;
+      html += `<p class="lbl" style="text-align:center;letter-spacing:.15em;text-transform:uppercase;font-size:.62rem;color:var(--sage-deep);margin-bottom:.6rem;">Reference sequence — click the start position</p>`;
+      html += `<div class="ref-strip">${r.ref.split('').map((c, i) => `<div class="nt" data-i="${i}">${c}</div>`).join('')}</div>`;
+      roundCard.innerHTML = html + feedbackHtml();
+
+      currentRoundState.selectedIdx = null;
+      roundCard.querySelectorAll('.nt').forEach(cell => {
+        cell.addEventListener('click', () => {
+          if (currentRoundState.answered) return;
+          roundCard.querySelectorAll('.nt').forEach(c => c.classList.remove('match'));
+          cell.classList.add('match');
+          currentRoundState.selectedIdx = parseInt(cell.dataset.i, 10);
+        });
+      });
+      currentRoundState.check = () => {
+        const correct = currentRoundState.selectedIdx === startPos;
+        if (!correct) {
+          for (let k = 0; k < r.query.length; k++) {
+            const cell = roundCard.querySelector(`.nt[data-i="${startPos + k}"]`);
+            if (cell) { cell.classList.remove('match'); cell.classList.add('miss'); }
+          }
+        } else {
+          for (let k = 1; k < r.query.length; k++) {
+            const cell = roundCard.querySelector(`.nt[data-i="${startPos + k}"]`);
+            if (cell) cell.classList.add('match');
+          }
+        }
+        showFeedback(correct, correct ? 'Correct — full match found.' : `The query actually starts at position ${startPos + 1} (highlighted).`);
+        return correct;
+      };
+    }
+
+    function selectChoice(btn, correctVal) {
+      if (currentRoundState.answered) return;
+      roundCard.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('correct','wrong'));
+      currentRoundState.selected = btn.dataset.val;
+      roundCard.querySelectorAll('.choice-btn').forEach(b => {
+        b.style.outline = b === btn ? '2px solid var(--ink)' : 'none';
+      });
+    }
+  }
+
+  function feedbackHtml() {
+    return `<div class="feedback" id="feedback"></div>`;
+  }
+
+  function showFeedback(correct, message) {
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback show' + (correct ? '' : ' bad');
+    fb.innerHTML = `<strong>${correct ? 'Nice.' : 'Almost.'}</strong> ${message}`;
+  }
+
+  btnCheck.addEventListener('click', () => {
+    if (!currentRoundState || currentRoundState.answered) return;
+    const r = rounds[idx];
+    if ((r.type === 'mutation' || r.type === 'gc') && currentRoundState.selected == null) return;
+    if (r.type === 'blast' && currentRoundState.selectedIdx == null) return;
+    const correct = currentRoundState.check();
+    if (correct) score++;
+    currentRoundState.answered = true;
+    btnCheck.hidden = true;
+    btnNext.hidden = false;
+    roundCard.querySelectorAll('button, select').forEach(el => {
+      if (el.id !== 'btn-next') el.disabled = true;
+    });
+    updateProgress();
+
+    // color choice buttons for mutation/gc types
+    if (r.type === 'mutation' || r.type === 'gc') {
+      roundCard.querySelectorAll('.choice-btn').forEach(b => {
+        const val = b.dataset.val;
+        const expected = r.type === 'gc' ? String(gcPercent(r.seq)) : (
+          CODON_TABLE[r.original] === CODON_TABLE[r.mutated] ? 'Silent' :
+          CODON_TABLE[r.mutated] === 'Stop' ? 'Nonsense' : 'Missense'
+        );
+        if (val === expected) b.classList.add('correct');
+        else if (val === currentRoundState.selected) b.classList.add('wrong');
+      });
+    }
+  });
+
+  function nextRound() {
+    idx++;
+    if (idx >= rounds.length) {
+      finishGame();
+    } else {
+      renderRound();
+    }
+  }
+
+  function finishGame() {
+    screenGame.hidden = true;
+    screenEnd.hidden = false;
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('final-total').textContent = rounds.length;
+    const pct = score / rounds.length;
+    let rank, note;
+    if (pct === 1) { rank = 'Bioinformatics Wizard 🧬'; note = 'A perfect run — you\'ve got the core concepts locked in.'; }
+    else if (pct >= 0.73) { rank = 'Skilled Sequence Analyst'; note = 'Strong grasp of the fundamentals — review the missed ones and try again for a perfect score.'; }
+    else if (pct >= 0.4) { rank = 'Promising Lab Trainee'; note = 'A good start. Replay the lab to reinforce the trickier stages.'; }
+    else { rank = 'Curious Beginner'; note = 'Bioinformatics takes practice — play again and use the reference table as you go.'; }
+    document.getElementById('final-rank').textContent = rank;
+    document.getElementById('final-note').textContent = note;
+  }
+})();
+</script>
+
+</body>
+</html>
